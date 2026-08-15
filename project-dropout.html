@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Dropout Early-Warning System — Samuel Ajayi</title>
+<meta name="description" content="Case study: a two-track predictive system that identifies students at risk of leaving school, a term before final grades confirm it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Public+Sans:ital,wght@0,300..700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="nav-name" href="index.html">Samuel Ajayi</a>
+    <ul class="nav-links">
+      <li><a href="index.html#work">Work</a></li>
+      <li><a href="index.html#skills">Skills</a></li>
+      <li><a href="index.html#plan">Career plan</a></li>
+      <li><a href="index.html#contact">Contact</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main>
+
+  <header class="cs-hero wrap">
+    <a class="back" href="index.html">← All work</a>
+    <p class="eyebrow">Case study</p>
+    <h1>Finding students before the grades do</h1>
+    <p class="lede">
+      A secondary school was losing one student in six, and only discovering it once
+      final grades landed — by which point a counsellor had almost nothing left to
+      work with. I built a two-stage system that flags at-risk students at intake.
+    </p>
+
+    <dl class="factbar">
+      <div class="fact"><dt>Role</dt><dd>Delivery analyst</dd></div>
+      <div class="fact"><dt>Duration</dt><dd>8 weeks, 4 phases</dd></div>
+      <div class="fact"><dt>Tools</dt><dd>Python, scikit-learn, Tableau</dd></div>
+      <div class="fact"><dt>Client</dt><dd>Northgate Secondary (fictional)</dd></div>
+    </dl>
+  </header>
+
+  <div class="wrap cs-body">
+
+    <section>
+      <h2>The problem</h2>
+      <p>
+        Northgate Secondary School had 649 students in the cohort I was given, and had
+        lost 100 of them — a dropout rate of 15.4%. Every departure meant lost tuition,
+        the write-off of prior investment, and a student who did not finish.
+      </p>
+      <p>
+        The school's existing signal was final grades. But final grades are a
+        post-mortem: by the time they confirm a student was struggling, the school year
+        is over. The sponsor — the Head Teacher — did not need a better explanation of
+        who had left. They needed a list of names while there was still a term to act.
+      </p>
+      <p class="pull">
+        The requirement was not accuracy. It was arriving in time.
+      </p>
+
+      <h3>Scope and delivery</h3>
+      <p>
+        I ran the work across eight weeks in four phases, each closing on a milestone:
+        data sign-off, findings reviewed with the School Counsellor, model selected,
+        dashboard published.
+      </p>
+      <p>
+        Just as important was what I fenced out at kick-off — designing the
+        interventions themselves, integrating with the live student record system,
+        multi-cohort validation, and a fairness audit. Those were logged as deferred
+        items with named owners rather than quietly dropped. Keeping scope tight is
+        what made the timeline real.
+      </p>
+    </section>
+
+    <section>
+      <h2>What the data showed</h2>
+      <p>
+        Risk turned out to be highly concentrated rather than spread evenly across the
+        cohort. Against a school baseline of 15.4%, individual segments ranged from
+        7.6% to 47.8%.
+      </p>
+
+      <figure>
+        <img src="img/segments.png" alt="Horizontal bar chart of dropout rate by student segment, ranging from 7.6% for School GP to 47.8% for students not wanting higher education, with the 15.4% school average marked.">
+        <figcaption>
+          Dropout rate by segment, with group sizes shown. Every rate is stated against
+          its denominator — see the note on base rates below.
+        </figcaption>
+      </figure>
+
+      <p>
+        Two findings drove the rest of the project. Students who reported no intention
+        of pursuing higher education left at <strong>47.8%</strong> against 11.6% for
+        those who did — and that is captured in a conversation, not a system, so the
+        school could start collecting it immediately at no cost.
+      </p>
+      <p>
+        The second was uncomfortable. The largest single divide was not a student
+        characteristic at all: School MS lost <strong>30.1%</strong> of its students
+        while School GP lost <strong>7.6%</strong>. No student-level variable explained
+        a four-fold gap of that size.
+      </p>
+
+      <h3>A correction worth documenting</h3>
+      <p>
+        My first pass flagged parental status as a strong driver — 88 dropouts among
+        students whose parents lived apart against just 12 for those living together.
+        Read as raw counts, that looks decisive.
+      </p>
+      <p>
+        It was not. The group sizes were 569 and 80. Normalised, the rates were 15.5%
+        and 15.0% — no meaningful difference. I withdrew the finding, and from that
+        point every segment claim in the project carried an explicit denominator. I
+        mention it here because catching your own error is part of the work, and a
+        conclusion I had already written down was the thing that needed retracting.
+      </p>
+    </section>
+
+    <section>
+      <h2>The problem that changed the approach</h2>
+      <p>
+        My baseline decision tree returned <strong>100% accuracy</strong>. Every test
+        case correct, zero errors in the confusion matrix.
+      </p>
+      <p>
+        That is not a result — it is a defect. A perfect score on a genuinely uncertain
+        social outcome means information about the target has leaked into the features.
+        Here, <code>Final_Grade</code> effectively encoded the dropout flag, and the
+        first- and second-term grades were correlated tightly enough to carry the same
+        leak forward.
+      </p>
+      <p>
+        Underneath that sat a second, worse problem. Even if the accuracy had been real,
+        a model that needs final grades cannot produce anything in September — which is
+        exactly when the requirement said it had to fire.
+      </p>
+      <p>
+        The obvious fix was to delete the grade columns. I did not, because that throws
+        away signal that legitimately becomes available partway through the year.
+        Instead I re-scoped the modelling into two tracks, each matched to a real
+        decision point in the school calendar.
+      </p>
+
+      <div class="tiers" style="margin-top:1.8rem">
+        <div class="tier">
+          <span class="bead" style="background:var(--ink)"></span>
+          <b>Track A</b><span class="rng">September</span>
+          <span>Runs at intake. Excludes all three grade columns. Builds the initial watchlist. Recall 0.80.</span>
+        </div>
+        <div class="tier">
+          <span class="bead" style="background:var(--risk-mid)"></span>
+          <b>Track B</b><span class="rng">January</span>
+          <span>Adds first- and second-term grades once they legitimately exist. Never uses final grades. Recall 0.90.</span>
+        </div>
+      </div>
+      <p>
+        These are sequential stages of one system, not competing candidates. Track A
+        casts the net; Track B sharpens it.
+      </p>
+    </section>
+
+    <section>
+      <h2>Choosing the model</h2>
+      <p>
+        I trained six models across the two tracks. The selection decision is the part
+        of this project I would most want to be asked about.
+      </p>
+
+      <figure>
+        <img src="img/models.png" alt="Grouped bar chart comparing accuracy, recall and precision across six models, with the Track B Balanced Random Forest highlighted as selected.">
+        <figcaption>
+          The highest-accuracy model is not the selected one. Recall on the dropout
+          class is the metric that maps to the actual cost of being wrong.
+        </figcaption>
+      </figure>
+
+      <p>
+        The plain Track B decision tree had the best headline accuracy at 91%. I
+        rejected it in favour of a Balanced Random Forest at 85%.
+      </p>
+      <p>
+        The reason is cost asymmetry. A false positive costs a counsellor one
+        conversation with a student who turned out fine. A false negative costs a
+        student their education. Those errors are not equivalent, so overall accuracy
+        is the wrong thing to optimise. The trade was six points of accuracy for
+        thirteen points of recall on the class that actually mattered — and in
+        practice, four more students found.
+      </p>
+
+      <figure>
+        <img src="img/confusion.png" alt="Confusion matrix showing 138 correctly cleared, 27 false alarms, 3 missed students and 27 caught in time.">
+        <figcaption>
+          Held-out test set of 195 students. 27 of 30 eventual dropouts identified,
+          at the cost of 27 false alarms — and three students still missed.
+        </figcaption>
+      </figure>
+
+      <p>
+        I want to be straight about those three. This is decision support that
+        supplements pastoral judgement; it is not a safety net, and I did not hand it
+        over as one.
+      </p>
+
+      <figure>
+        <img src="img/drivers.png" alt="Side-by-side horizontal bar charts of feature importance for Track A and Track B models.">
+        <figcaption>
+          Before grades exist, prior failures and school dominate. After grades land,
+          they absorb over half the signal — but prior failures and school stay high in
+          both, which makes them the durable, policy-relevant predictors.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <h2>Turning a score into an action</h2>
+      <p>
+        A probability between 0 and 1 is not something a counsellor can act on, so I
+        banded the output into four tiers, each mapped to a defined response and a
+        named owner.
+      </p>
+
+      <div class="tiers">
+        <div class="tier">
+          <span class="bead" style="background:var(--risk-high)"></span>
+          <b>Priority</b><span class="rng">≥ 50%</span>
+          <span>Immediate counsellor referral</span>
+        </div>
+        <div class="tier">
+          <span class="bead" style="background:var(--risk-mid)"></span>
+          <b>Elevated</b><span class="rng">25 – 50%</span>
+          <span>Structured check-in within two weeks</span>
+        </div>
+        <div class="tier">
+          <span class="bead" style="background:var(--risk-watch)"></span>
+          <b>Monitor</b><span class="rng">10 – 25%</span>
+          <span>Passive tracking, reviewed at term end</span>
+        </div>
+        <div class="tier">
+          <span class="bead" style="background:var(--risk-low)"></span>
+          <b>Low</b><span class="rng">&lt; 10%</span>
+          <span>No action required</span>
+        </div>
+      </div>
+
+      <p>
+        Roughly 54 students out of 195 land in the two action tiers. That number was a
+        deliberate design constraint, not an output — a list the counselling team cannot
+        physically work through is a list that gets ignored.
+      </p>
+      <p>
+        I published the result as a Tableau dashboard so the counsellor and head teacher
+        could filter by school, attendance band and tier themselves without touching
+        Python. Its most important view plots actual dropout rate against predicted
+        tier: if the bars step down cleanly from Priority to Low, the tiers are real.
+      </p>
+      <p>
+        <a href="[[TABLEAU PUBLIC URL]]">View the live dashboard →</a>
+      </p>
+      <div class="todo">
+        PLACEHOLDER — paste your published Tableau Public URL into the link above.
+        Remember to publish from Tableau Public, not the Tableau Cloud site, or the
+        link will sit behind a sign-in wall.
+      </div>
+    </section>
+
+    <section>
+      <h2>What I would do differently</h2>
+      <ul>
+        <li>
+          <strong>Score out-of-fold from the start.</strong> My first dashboard export
+          scored all 649 students with a model that had trained on 454 of them, which
+          quietly inflated every risk score. I caught it and replaced it with
+          cross-validated predictions before publishing — but it should not have shipped
+          that way in the first place.
+        </li>
+        <li>
+          <strong>Interrogate the school variable earlier.</strong> It is the
+          second-strongest predictor, but it stands in for catchment and resourcing
+          rather than anything about a student. Including it improves accuracy while
+          risking encoding existing disadvantage into an operational tool. I flagged it
+          and escalated the gap as a leadership question — but I would want that
+          conversation in week two, not week seven.
+        </li>
+        <li>
+          <strong>Build the fairness audit into scope.</strong> Gender and address are
+          live features. Deferring disparate-impact testing was the right call for an
+          eight-week window, but it means the system is not ready to act on individual
+          students yet, and I would rather have traded something else away to keep it in.
+        </li>
+        <li>
+          <strong>Validate across cohorts.</strong> One cohort with no temporal
+          validation is the structural limit of this work. The proposed next phase is a
+          live pilot on one year group, scored at intake and compared against actual
+          year-end outcomes.
+        </li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Artifacts</h2>
+      <p>The full set of deliverables from this project:</p>
+      <div class="contact-links">
+        <a class="btn" href="[[GITHUB REPO URL]]">Notebook &amp; code</a>
+        <a class="btn" href="[[TABLEAU PUBLIC URL]]">Tableau dashboard</a>
+        <a class="btn" href="[[LINK]]">Technical report (PDF)</a>
+        <a class="btn" href="[[LINK]]">Stakeholder briefing</a>
+      </div>
+      <div class="todo">
+        PLACEHOLDER — upload the report and decks as PDFs into this repository and
+        link them here. PDFs open in the browser; .docx and .pptx force a download,
+        which reviewers often skip.
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap"><a href="index.html">← Back to portfolio</a> · Samuel Ajayi · 2026</div>
+</footer>
+
+</body>
+</html>
